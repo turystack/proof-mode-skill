@@ -12,7 +12,7 @@ below.
 | ID | Law | Class | Gate |
 |---|---|---|---|
 | DLV-10 | Every spec is tied to the test that proves it; no spec is unproven and no listed test is unexplained. | constitutional | `gate:spec-test-link` |
-| DLV-11 | Coverage clears both floors: every business file at ≥ 85 % from its unit and database cases, one run — E2E never counts — and ≥ 90 % on the lines this task changed. | constitutional | `test:coverage-floors` |
+| DLV-11 | Coverage clears both floors: every business file the task changed at ≥ 85 % from its unit and database cases, one run — E2E never counts — and ≥ 90 % on the lines this task changed. | constitutional | `test:coverage-floors` |
 | DLV-12 | A required capture that is missing fails the delivery. It is never rendered as an empty placeholder. | constitutional | `gate:required-captures` |
 | DLV-13 | Every law the task touched and no gate checks is in the report with who checked it — the agent of the part, by name (Framer, Finisher…), or a person when it is theirs to judge — and what they looked at. | constitutional | `gate:manual-signed` |
 | DLV-14 | A task is delivered as one report, whose verdict is computed from the gates and the evidence it holds, never written into it. | constitutional | `gate:report-emitted` |
@@ -34,15 +34,15 @@ Gather it as each slice lands. At the end it is reconstruction.
 
 ## The report
 
-`turystack-proof run --task T-12,T-13` runs the ladder once and writes, for each
+`turystack-proof run --task T-12,T-13` runs the ladder once, on what they changed, and writes, for each
 task, `gate-report.json` and `gate-report.html` in
 `.board/reports/<task>/`. The ids it claims are read from the
-board. The runner writes `schema`, `task`, `provenance`, `ladder`, `structure`
-and `raw`; the agent writes the rest in the same file before the run, and the
+board. The runner writes `schema`, `task`, `provenance`, `ladder`, `scope`,
+`structure` and `raw`; the agent writes the rest in the same file before the run, and the
 runner keeps it.
 
 ```text
-verdict = every rung green
+verdict = every rung green, or `n/a` because the change gives it nothing
           AND every required capture present
           AND every law no gate checks signed
           AND every implied phase with its evidence
@@ -66,6 +66,11 @@ verdict = every rung green
   // The rungs, in order. A rung below a red one is absent, not "skipped
   // because it passed".
   "ladder":   [{ "id", "name", "command", "state", "result", "note" }],
+
+  // What the rungs read: the base, the changed files, the files or packages of
+  // each rung. `unlinked` is what no E2E is tied to, `reach` what only the
+  // pipeline reads whole.
+  "scope":    { "base", "changed", "rungs", "unlinked", "reach", "outside" },
 
   // Every structural check the run executed, by its gate id. A phase cites a
   // gate as evidence only when it appears here, or in the ladder, as `pass`.

@@ -11,31 +11,37 @@ below.
 
 | ID | Law | Class | Gate |
 |---|---|---|---|
-| DLV-6 | Every slice is gated as it lands, on the rungs its row of the ladder names, never all of them at the end. The full lint is the one exception: once, when the delivery closes. | constitutional | `manual` |
+| DLV-6 | Every slice is gated as it lands, on the rungs its row of the ladder names, never all of them at the end. Every rung, the closing run included, reads only what changed and what depends on it. The whole project is read by the pipeline alone, every test at night, never by an agent. | constitutional | `test:change-scope` · `manual` |
 | DLV-7 | Red is fixed before the next slice starts. | constitutional | `manual` |
 | DLV-8 | The ladder runs in order and stops at the first red rung; a later rung never reports on code an earlier one rejected. | constitutional | `test:ladder-order` |
-| DLV-9 | A rung is never bypassed: no ignore comment, no disabled rule, no narrowed glob, no `--no-verify`. | constitutional | `gate:no-bypass` |
+| DLV-9 | A rung is never bypassed: no ignore comment, no disabled rule, no `--no-verify`, no changed file taken out of what the rung reads. Reading only the change is the scope of the rung (`DLV-6`), not a bypass. | constitutional | `gate:no-bypass` |
 
 ## The ladder
 
-| # | Rung | Command | Proves | Per slice, when it touches |
+| # | Rung | Reads | Proves | Per slice, when it touches |
 |---|---|---|---|---|
-| 1 | Format | `biome format --write . && git diff --exit-code` | the gate reads formatted code | any code: `biome format --write` on the slice's files only |
-| 2 | Lint | `biome check .` | layer direction, the stack's lints | never: once, when the delivery closes |
-| 3 | Typecheck | `tsc --noEmit` | the contract holds in the types | any code |
-| 4 | Structure | `turystack-proof structure` | placement, naming, routes, tests where they belong, generated files untouched | a file added or moved, a route, a barrel |
-| 5 | Unit Tests | `vitest run` | behaviour: unit cases mocked, database cases on the real repositories, in the same file | behaviour |
-| 6 | Coverage | `vitest run --coverage` | both floors (`DLV-11`) | behaviour |
-| 7 | E2E | `vitest run --config vitest.e2e.config.ts` · `playwright test` | the wiring, on real infrastructure, and the real API equal to the contract | a controller, a handler, a migration |
-| 8 | Visual Evidence | `playwright test --grep @evidence` | the screens, in every required state | a screen |
+| 1 | Format | the changed files: `biome format --write <files>` | the gate reads formatted code | any code |
+| 2 | Lint | the changed files: `biome check <files>` | layer direction, the stack's lints | never: when the delivery closes |
+| 3 | Typecheck | the changed packages and the ones that depend on them: `tsc --noEmit` | the contract holds in the types | any code |
+| 4 | Structure | the repository, since a check compares files with each other: `turystack-proof structure` | placement, naming, routes, tests where they belong, generated files untouched | a file added or moved, a route, a barrel |
+| 5 | Unit Tests | the tests that reach a changed file: `vitest related --run <files>` | behaviour: unit cases mocked, database cases on the real repositories, in the same file | behaviour |
+| 6 | Coverage | the changed business files, on those tests | both floors (`DLV-11`) | behaviour |
+| 7 | E2E | the changed suites, those of the task's cases, and those of the routes, handlers and pages the change reaches | the wiring, on real infrastructure, and the real API equal to the contract | a controller, a handler, a migration |
+| 8 | Visual Evidence | the `@evidence` of the same pages | the screens, in every required state | a screen |
 
-The full `biome check` runs once, in the run that closes the delivery, never by hand
-after each slice: on a file of 700 lines it takes 20 to 30 seconds, and a list of
-them takes every core. What it finds goes back to the owner of the part.
+`turystack-proof run` finds the change by itself, from the base of the task's run,
+and `--dry-run` shows what each rung would read. By hand, a command always gets
+the files or the package it is for. A rung with nothing to read is `n/a`, with the
+reason. A changed file no E2E is tied to is named in the report: it gets its E2E, or
+the reason it has none. A lockfile or a root configuration does not widen the run.
+
+The lint waits for the run that closes the delivery: on a file of 700 lines it
+takes 20 to 30 seconds. What it finds goes back to the owner of the part.
 
 A part of a delivery closes on its own rungs, over its own side of the tree
 (`turystack-harness` › `BRD-11`), the contract first and alone
-(`turystack-harness` › `HRN-59`). The whole ladder runs once, when every part is done:
+(`turystack-harness` › `HRN-59`). When every part is done, every rung runs once, on what the
+delivery changed:
 
 ```bash
 turystack-proof run --task T-12 --part backend
@@ -70,6 +76,8 @@ exists and not that it is right.
 ## Never do
 
 - Starting a slice on top of a red one (`DLV-7`).
+- `biome check .`, `vitest run` or `playwright test` with no file, to be sure
+  (`DLV-6`).
 - A rung with a flag that keeps it from failing, such as `--passWithNoTests`
   (`DLV-9`).
 - Leaving a slice's tests for later because it was only a rename (`DLV-6`).

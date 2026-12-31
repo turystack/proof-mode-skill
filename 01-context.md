@@ -67,16 +67,17 @@ approves.
 ## Slices
 
 A **slice** is the smallest change that can be proved on its own: it compiles, its
-tests pass, the ladder is green on it. Slices are cut inside a phase, never across
+unit tests pass, the ladder is green on it. Slices are cut inside a phase, never across
 two (`turystack-harness` › `HRN-18`), with what is most likely to be wrong first:
 
 ```text
 data      1  cancelled_at and the migration                    migration test
 domain    2  the entity's transition and its guard             unit
           3  the use-case, loading its own order, publishing   unit + database
-routes    4  the endpoint and its permission                   e2e
-async     5  the handler that releases the stock               handler e2e
-e2e       6  the validated Cancel, on the real API             e2e
+routes    4  the endpoint and its permission                   typecheck + structure
+async     5  the handler that releases the stock               unit
+— all the code of the scope written —
+e2e       6  the endpoint, the handler and the validated Cancel e2e
 ```
 
 Before a use-case is written, list the ones the domain already has: a read or a

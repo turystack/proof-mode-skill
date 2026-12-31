@@ -21,7 +21,8 @@ below.
 
 ## The evidence
 
-Gather it as each slice lands. At the end it is reconstruction.
+Tests are tied to their ids as each slice lands. Captures and E2E come in part 5,
+once, when all the code is written.
 
 | Evidence | What counts |
 |---|---|

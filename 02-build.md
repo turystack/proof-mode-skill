@@ -11,7 +11,7 @@ below.
 
 | ID | Law | Class | Gate |
 |---|---|---|---|
-| DLV-6 | Every slice is gated as it lands, on the rungs its row of the ladder names, never all of them at the end. Every rung, the closing run included, reads only what changed and what depends on it. The whole project is read by the pipeline alone, every test at night, never by an agent. | constitutional | `test:change-scope` · `manual` |
+| DLV-6 | Every slice is gated as it lands, on the rungs its row of the ladder names. E2E and visual evidence are not among them: they run once, when all the code of the scope is written (`turystack-harness` › `HRN-18`). Every rung, the closing run included, reads only what changed and what depends on it. The whole project is read by the pipeline alone, every test at night, never by an agent. | constitutional | `test:change-scope` · `manual` |
 | DLV-7 | Red is fixed before the next slice starts. | constitutional | `manual` |
 | DLV-8 | The ladder runs in order and stops at the first red rung; a later rung never reports on code an earlier one rejected. | constitutional | `test:ladder-order` |
 | DLV-9 | A rung is never bypassed: no ignore comment, no disabled rule, no `--no-verify`, no changed file taken out of what the rung reads. Reading only the change is the scope of the rung (`DLV-6`), not a bypass. | constitutional | `gate:no-bypass` |
@@ -26,8 +26,8 @@ below.
 | 4 | Structure | the repository, since a check compares files with each other: `turystack-proof structure` | placement, naming, routes, tests where they belong, generated files untouched | a file added or moved, a route, a barrel |
 | 5 | Unit Tests | the tests that reach a changed file: `vitest related --run <files>` | behaviour: unit cases mocked, database cases on the real repositories, in the same file | behaviour |
 | 6 | Coverage | the changed business files, on those tests | both floors (`DLV-11`) | behaviour |
-| 7 | E2E | the changed suites, those of the task's cases, and those of the routes, handlers and pages the change reaches | the wiring, on real infrastructure, and the real API equal to the contract | a controller, a handler, a migration |
-| 8 | Visual Evidence | the `@evidence` of the same pages | the screens, in every required state | a screen |
+| 7 | E2E | the changed suites, those of the task's cases, and those of the routes, handlers and pages the change reaches | the wiring, on real infrastructure, and the real API equal to the contract | never: part 5, when all the code is written |
+| 8 | Visual Evidence | the `@evidence` of the same pages | the screens, in every required state | never: part 5, when all the code is written |
 
 `turystack-proof run` finds the change by itself, from the base of the task's run,
 and `--dry-run` shows what each rung would read. By hand, a command always gets
@@ -39,12 +39,12 @@ The lint waits for the run that closes the delivery: on a file of 700 lines it
 takes 20 to 30 seconds. What it finds goes back to the owner of the part.
 
 A part of a delivery closes on its own rungs, over its own side of the tree
-(`turystack-harness` › `BRD-11`), the contract first and alone
+(`turystack-harness` › `BRD-11`), the whole contract first
 (`turystack-harness` › `HRN-59`). When every part is done, every rung runs once, on what the
 delivery changed:
 
 ```bash
-turystack-proof run --task T-12 --part backend
+turystack-proof run --task T-12 --part T-12.2
 turystack-proof run --task T-12
 ```
 
@@ -80,4 +80,5 @@ exists and not that it is right.
   (`DLV-6`).
 - A rung with a flag that keeps it from failing, such as `--passWithNoTests`
   (`DLV-9`).
-- Leaving a slice's tests for later because it was only a rename (`DLV-6`).
+- Leaving a slice's unit tests for later because it was only a rename (`DLV-6`).
+- An E2E to close a slice, a part or a piece of the scope (`DLV-6`).
